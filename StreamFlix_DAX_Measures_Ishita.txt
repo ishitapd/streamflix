@@ -1,0 +1,379 @@
+// ============================================================
+// StreamFlix Analytics — DAX Measures (Power BI Ready)
+// File: StreamFlix_DAX_Measures_Ishita.txt
+// Analyst: Ishita
+// Phase 4A — Power BI Dashboard
+//
+// IMPORTANT NOTE ON BOOLEANS:
+// Power BI auto-detects True/False columns (is_active, is_original,
+// completed, watched) as Boolean (True/False). Keep them as True/False
+// and use TRUE() / FALSE() in DAX below — do NOT change to 1/0.
+//
+// HOW TO USE:
+// 1. In Power BI Desktop -> Home -> Enter Data -> name table "_Measures" -> Load
+// 2. Click "_Measures" -> Home -> New Measure -> paste each formula one by one
+// 3. (Optional) Right-click "Column1" in "_Measures" -> Hide
+// ============================================================
+
+
+// ── 1. CORE KPI MEASURES (10 PRD KPIs) ──────────────────────
+
+// KPI 1: Total Watch Hours (Expected: 3,333,467.73 hrs)
+Total Watch Hours =
+DIVIDE(
+    SUM(watch_history[watch_duration_min]),
+    60,
+    0
+)
+
+// Helper: Total Subscribers (Expected: 15,000)
+Total Subscribers =
+COUNTROWS(subscribers)
+
+// Helper: Active Subscribers (Expected: 11,199)
+Active Subscribers =
+CALCULATE(
+    COUNTROWS(subscribers),
+    subscribers[is_active] = TRUE()
+)
+
+// Helper: Inactive (Churned) Subscribers (Expected: 3,801)
+Inactive Subscribers =
+CALCULATE(
+    COUNTROWS(subscribers),
+    subscribers[is_active] = FALSE()
+)
+
+// KPI 2: Active Rate % (Expected: 74.66% | Target > 70%)
+Active Rate % =
+DIVIDE(
+    [Active Subscribers],
+    [Total Subscribers],
+    0
+) * 100
+
+// KPI 3: Churn Rate % (Expected: 25.34% | Target < 30%)
+Churn Rate % =
+100 - [Active Rate %]
+
+// KPI 4: Avg Completion Rate % (Expected: 65.31% | Target > 60%)
+Avg Completion Rate % =
+AVERAGE(watch_history[completion_pct])
+
+// KPI 5: Monthly Recurring Revenue / MRR (Expected: $175,868.51)
+MRR USD =
+CALCULATE(
+    SUM(subscribers[monthly_price_usd]),
+    subscribers[is_active] = TRUE()
+)
+
+// KPI 6: Average Revenue Per User / ARPU (Expected: $15.70)
+ARPU USD =
+DIVIDE(
+    [MRR USD],
+    [Active Subscribers],
+    0
+)
+
+// KPI 7: Avg Watch Time per Active Subscriber (Expected: 297.66 hrs)
+Avg Watch Time Per Sub Hrs =
+DIVIDE(
+    [Total Watch Hours],
+    [Active Subscribers],
+    0
+)
+
+// KPI 8: Watchlist Conversion Rate % (Expected: 46.23% | Target > 40%)
+Watchlist Conversion % =
+DIVIDE(
+    CALCULATE(COUNTROWS(watchlist), watchlist[watched] = TRUE()),
+    COUNTROWS(watchlist),
+    0
+) * 100
+
+// KPI 9: Hit Concentration % (Expected: 30.99% — Top 10% titles share of plays)
+Hit Concentration % =
+VAR TotalTitles = COUNTROWS(ALL(titles))
+VAR Top10Count  = ROUND(TotalTitles * 0.10, 0)
+VAR TopTitles   =
+    TOPN(
+        Top10Count,
+        ALL(titles),
+        titles[total_plays], DESC,
+        titles[title_id], ASC
+    )
+VAR TopPlays   = SUMX(TopTitles, titles[total_plays])
+VAR TotalPlays = CALCULATE(SUM(titles[total_plays]), ALL(titles))
+RETURN
+    DIVIDE(TopPlays, TotalPlays, 0) * 100
+
+// KPI 10: Originals Share of Watch Hours % (Expected: 27.17%)
+Originals Share % =
+VAR OriginalHours =
+    CALCULATE(
+        [Total Watch Hours],
+        titles[is_original] = TRUE()
+    )
+RETURN
+    DIVIDE(OriginalHours, [Total Watch Hours], 0) * 100
+
+
+// ── 2. CONTENT & ENGAGEMENT MEASURES ────────────────────────
+
+// Sessions count (650,000)
+Total Sessions =
+COUNTROWS(watch_history)
+
+// Title count (9,000)
+Total Titles =
+COUNTROWS(titles)
+
+// Original Titles count
+Original Titles =
+CALCULATE(
+    COUNTROWS(titles),
+    titles[is_original] = TRUE()
+)
+
+// Content Investment Efficiency: Watch Hours per $1K Spend
+Hrs Per 1K Spend =
+DIVIDE(
+    SUM(titles[total_watch_hours]),
+    DIVIDE(SUM(titles[license_cost_usd]), 1000, 0),
+    0
+)
+
+// Total License Spend (USD Thousands)
+Total License Cost K =
+DIVIDE(SUM(titles[license_cost_usd]), 1000, 0)
+
+// Upcoming Licence Expiries (within 12 months of dataset end date 2026-06-01; Expected: 1,531)
+Upcoming Expiries 12M =
+CALCULATE(
+    COUNTROWS(titles),
+    titles[is_original] = FALSE(),
+    NOT(ISBLANK(titles[license_expiry])),
+    titles[license_expiry] >= DATE(2026, 6, 1),
+    titles[license_expiry] <= DATE(2027, 5, 31)
+)
+
+
+// ── 3. SUBSCRIBER & REVENUE MEASURES ────────────────────────
+
+// New Subscribers per Month (works WITHOUT any relationship between subscribers & DateTable!)
+New Subscribers =
+CALCULATE(
+    COUNTROWS(subscribers),
+    TREATAS(VALUES(DateTable[Date]), subscribers[signup_date])
+)
+
+// Average Subscriber Age
+Avg Age =
+AVERAGE(subscribers[age])
+
+
+// ── 4. EXPERIENCE MEASURES (DEVICES, RATINGS, REVIEWS) ──────
+
+// % of Sessions by Device
+Device Session Share % =
+DIVIDE(
+    COUNTROWS(watch_history),
+    CALCULATE(COUNTROWS(watch_history), ALL(watch_history[device])),
+    0
+) * 100
+
+// Total Ratings (130,000)
+Total Ratings =
+COUNTROWS(ratings)
+
+// Average Star Rating (Expected: 3.55)
+Avg Rating =
+AVERAGE(ratings[rating])
+
+// Total Reviews (110,000)
+Total Reviews =
+COUNTROWS(reviews)
+
+// Positive Review Share % (Expected: 68.2%)
+Positive Review % =
+DIVIDE(
+    CALCULATE(COUNTROWS(reviews), reviews[sentiment] = "Positive"),
+    COUNTROWS(reviews),
+    0
+) * 100
+
+
+// ── 5. TIME INTELLIGENCE ────────────────────────────────────
+
+// YoY Watch Hours Growth % (for KPI/Line charts with DateTable)
+Watch Hours YoY Growth % =
+VAR CurrentYear = [Total Watch Hours]
+VAR PriorYear =
+    CALCULATE(
+        [Total Watch Hours],
+        SAMEPERIODLASTYEAR(DateTable[Date])
+    )
+RETURN
+    DIVIDE(CurrentYear - PriorYear, PriorYear, BLANK()) * 100
+
+
+// ── 6. ENTERPRISE UI: DYNAMIC TITLES, SUBTITLES & BADGES ───
+
+// Header Reporting Period Label (dynamically reflects selected watch_date span)
+Reporting Period Label =
+"Period: " &
+FORMAT(MIN(watch_history[watch_date]), "MMM YYYY") & " – " &
+FORMAT(MAX(watch_history[watch_date]), "MMM YYYY") &
+"  |  Ref Date: 01 Jun 2026"
+
+// Dynamic Title for Page 1 Line Chart (changes automatically with Year & Plan slicers)
+Page 1 Trend Title =
+VAR SelectedYear =
+    IF(ISFILTERED(DateTable[Year]),
+        CONCATENATEX(VALUES(DateTable[Year]), DateTable[Year], ", "),
+        "All Years")
+VAR SelectedPlan =
+    IF(ISFILTERED(subscribers[plan_type]),
+        CONCATENATEX(VALUES(subscribers[plan_type]), subscribers[plan_type], ", "),
+        "All Plans")
+RETURN
+    "Monthly Watch-Hours Trend  |  " & SelectedYear & " (" & SelectedPlan & ")"
+
+// Dynamic Subtitles for Page 1 KPI Cards (for New Card visual Reference Labels)
+KPI Watch Hours Sub =
+FORMAT([Total Sessions], "#,##0") & " sessions  |  Avg " &
+FORMAT([Avg Watch Time Per Sub Hrs], "0.0") & " hrs/active sub"
+
+KPI Subscribers Sub =
+FORMAT([Active Subscribers], "#,##0") & " Active (" &
+FORMAT([Active Rate %], "0.0") & "%)"
+
+KPI Completion Sub =
+IF([Avg Completion Rate %] >= 60,
+    "Target >60%  |  PASS",
+    "Target >60%  |  BELOW TARGET")
+
+KPI Churn Sub =
+IF([Churn Rate %] < 30,
+    "Target <30%  |  PASS",
+    "Target <30%  |  ABOVE LIMIT")
+
+KPI MRR Sub =
+"ARPU: $" & FORMAT([ARPU USD], "0.00") & " / active user"
+
+// Conditional Formatting Color Measures (returns HEX for card/text coloring)
+Completion Status Color =
+IF([Avg Completion Rate %] >= 60, "#5EEAD4", "#F472B6")
+
+Churn Status Color =
+IF([Churn Rate %] < 30, "#5EEAD4", "#F472B6")
+
+
+// ── PAGE 2 UI MEASURES (CONTENT PERFORMANCE) ───────────────
+
+KPI Originals Sub =
+VAR OrigCnt = CALCULATE(COUNTROWS(titles), titles[is_original] = TRUE())
+VAR OrigHrs = CALCULATE([Total Watch Hours], titles[is_original] = TRUE())
+RETURN
+    FORMAT(OrigCnt, "#,##0") & " Original titles  |  " &
+    FORMAT(DIVIDE(OrigHrs, 1000), "#,##0.0") & "K hrs"
+
+KPI Hit Conc Sub =
+"Top " & FORMAT(ROUND(COUNTROWS(ALL(titles)) * 0.10, 0), "#,##0") &
+" of " & FORMAT(COUNTROWS(ALL(titles)), "#,##0") & " titles"
+
+Page 2 Genre Title =
+VAR SelectedType =
+    IF(ISFILTERED(titles[type]),
+        CONCATENATEX(VALUES(titles[type]), titles[type], ", "),
+        "All Content Types")
+RETURN
+    "Watch Hours by Genre  |  " & SelectedType
+
+
+// ── PAGE 3 UI MEASURES (SUBSCRIBER INSIGHTS) ───────────────
+
+KPI Active Subs Sub =
+FORMAT([Total Subscribers], "#,##0") & " total  |  " &
+FORMAT([Inactive Subscribers], "#,##0") & " churned"
+
+KPI Active Rate Sub =
+IF([Active Rate %] >= 70,
+    "Target >70%  |  PASS",
+    "Target >70%  |  BELOW TARGET")
+
+Active Status Color =
+IF([Active Rate %] >= 70, "#5EEAD4", "#F472B6")
+
+KPI ARPU Sub =
+"MRR: $" & FORMAT([MRR USD], "#,##0") & "  |  Avg Age: " &
+FORMAT(AVERAGE(subscribers[age]), "0.0") & " yrs"
+
+Page 3 Signup Title =
+VAR SelectedPlan =
+    IF(ISFILTERED(subscribers[plan_type]),
+        CONCATENATEX(VALUES(subscribers[plan_type]), subscribers[plan_type], ", "),
+        "All Plans")
+VAR SelectedStatus =
+    IF(ISFILTERED(subscribers[Subscriber Status]),
+        CONCATENATEX(VALUES(subscribers[Subscriber Status]), subscribers[Subscriber Status], ", "),
+        "All Status")
+RETURN
+    "New Subscribers per Month  |  " & SelectedPlan & " (" & SelectedStatus & ")"
+
+
+// ── PAGE 4 UI MEASURES (EXPERIENCE) ────────────────────────
+
+KPI Rating Sub =
+FORMAT([Total Ratings], "#,##0") & " star ratings (1–5 scale)"
+
+KPI Sentiment Sub =
+FORMAT(CALCULATE(COUNTROWS(reviews), reviews[sentiment] = "Positive"), "#,##0") &
+" Positive of " & FORMAT([Total Reviews], "#,##0") & " reviews"
+
+KPI Watchlist Sub =
+VAR WatchedCnt = CALCULATE(COUNTROWS(watchlist), watchlist[watched] = TRUE())
+RETURN
+    IF([Watchlist Conversion %] >= 40,
+        "Target >40%  |  PASS (" & FORMAT(WatchedCnt, "#,##0") & " watched)",
+        "Target >40%  |  BELOW TARGET")
+
+Watchlist Status Color =
+IF([Watchlist Conversion %] >= 40, "#5EEAD4", "#F472B6")
+
+Page 4 Device Title =
+VAR SelectedGenre =
+    IF(ISFILTERED(titles[primary_genre]),
+        CONCATENATEX(VALUES(titles[primary_genre]), titles[primary_genre], ", "),
+        "All Genres")
+RETURN
+    "Device Breakdown (Sessions)  |  " & SelectedGenre
+
+
+// ── PAGE 5 UI MEASURES (CATALOGUE & INVESTMENT) ────────────
+
+KPI Catalogue Sub =
+VAR OrigCnt = CALCULATE(COUNTROWS(titles), titles[is_original] = TRUE())
+VAR LicCnt  = CALCULATE(COUNTROWS(titles), titles[is_original] = FALSE())
+RETURN
+    FORMAT(OrigCnt, "#,##0") & " Originals  |  " &
+    FORMAT(LicCnt, "#,##0") & " Licensed"
+
+KPI Expiries Sub =
+VAR FutureTotal =
+    CALCULATE(
+        COUNTROWS(titles),
+        titles[is_original] = FALSE(),
+        NOT(ISBLANK(titles[license_expiry])),
+        titles[license_expiry] >= DATE(2026, 6, 1)
+    )
+RETURN
+    "Jun 2026–May 2027  |  " & FORMAT(FutureTotal, "#,##0") & " total future"
+
+Page 5 Eff Title =
+VAR SelectedLang =
+    IF(ISFILTERED(titles[language]),
+        CONCATENATEX(VALUES(titles[language]), titles[language], ", "),
+        "All Languages")
+RETURN
+    "Watch Hours per $1K Spend  |  " & SelectedLang

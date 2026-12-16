@@ -1,0 +1,33 @@
+# Exclude raw & cleaned large datasets (PRD rule: do not share raw data files)
+subscribers.csv
+titles.csv
+watch_history.csv
+ratings.csv
+reviews.csv
+watchlist.csv
+cleaned_*.csv
+
+# Exclude local SQLite DB (88 MB)
+streamflix.db
+
+# Exclude intermediate build/runner scripts & temporary logs
+phase1_script.py
+phase2_charts.py
+phase3_kpis.py
+build_*.py
+fix_pop_score.py
+add_seaborn.py
+phase*_output.txt
+
+# Exclude original coursework brief & raw schema
+schema_and_sql (2).sql
+StreamFlix_Project_PRD (2).docx
+StreamFlix_Data_Dictionary.docx
+
+# OS / Python / Office temp files
+~$*
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

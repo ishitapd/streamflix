@@ -1,0 +1,104 @@
+{
+  "name": "StreamFlix Enterprise Dark",
+  "dataColors": [
+    "#60A5FA",
+    "#5EEAD4",
+    "#A78BFA",
+    "#F472B6",
+    "#FCD34D",
+    "#38BDF8",
+    "#C084FC",
+    "#FB7185"
+  ],
+  "background": "#101426",
+  "foreground": "#F8FAFC",
+  "tableAccent": "#A78BFA",
+  "good": "#5EEAD4",
+  "neutral": "#FCD34D",
+  "bad": "#F472B6",
+  "maximum": "#5EEAD4",
+  "center": "#60A5FA",
+  "minimum": "#A78BFA",
+  "textClasses": {
+    "callout": {
+      "fontSize": 28,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#F8FAFC"
+    },
+    "title": {
+      "fontSize": 12,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#F8FAFC"
+    },
+    "header": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#A6AEC8"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#A6AEC8"
+    }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": { "solid": { "color": "#101426" } },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#1B2038" } },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#2A3152" } },
+            "radius": 10
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#070914" } },
+            "position": "Outer",
+            "preset": "BottomRight"
+          }
+        ]
+      }
+    },
+    "cardVisual": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#222943" } },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "card": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": { "solid": { "color": "#222943" } },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+# StreamFlix Power BI — Data Model Reference
+# Analyst: Ishita | Phase 4A
+
+## 1. Tables to Import (All 6 Cleaned CSVs)
+
+| Table Name | Rows | Key Column | Role |
+|---|---|---|---|
+| subscribers | 15,000 | subscriber_id | Dimension |
+| titles | 9,000 | title_id | Dimension |
+| watch_history | 650,000 | watch_id | Fact (primary) |
+| ratings | 130,000 | rating_id | Fact |
+| reviews | 110,000 | review_id | Fact |
+| watchlist | 65,000 | watchlist_id | Fact |
+| DateTable | 4,018 | Date | Date Dimension (2016-01-01 to 2026-12-31) |
+
+## 2. Relationships (Model View)
+
+ACTIVE RELATIONSHIPS (9 solid lines — that's all you need!):
+  watch_history[subscriber_id] --> subscribers[subscriber_id]   MANY-TO-ONE (Single)
+  watch_history[title_id]      --> titles[title_id]             MANY-TO-ONE (Single)
+  watch_history[watch_date]    --> DateTable[Date]              MANY-TO-ONE (Single)
+
+  ratings[subscriber_id]       --> subscribers[subscriber_id]   MANY-TO-ONE (Single)
+  ratings[title_id]            --> titles[title_id]             MANY-TO-ONE (Single)
+
+  reviews[subscriber_id]       --> subscribers[subscriber_id]   MANY-TO-ONE (Single)
+  reviews[title_id]            --> titles[title_id]             MANY-TO-ONE (Single)
+
+  watchlist[subscriber_id]     --> subscribers[subscriber_id]   MANY-TO-ONE (Single)
+  watchlist[title_id]          --> titles[title_id]             MANY-TO-ONE (Single)
+
+NOTE: No relationship is needed between subscribers[signup_date] and DateTable[Date]!
+The [New Subscribers] measure uses TREATAS() in DAX to link them virtually.
+Keep all 9 relationships Many-to-One (*:1), Single cross-filter direction.
+
+## 3. DateTable Formula & Columns
+
+New Table (Modeling -> New Table):
+  DateTable = CALENDAR(DATE(2016, 1, 1), DATE(2026, 12, 31))
+
+New Columns in DateTable:
+  Year          = YEAR(DateTable[Date])
+  MonthNum      = MONTH(DateTable[Date])
+  MonthName     = FORMAT(DateTable[Date], "MMM")
+  MonthYear     = FORMAT(DateTable[Date], "MMM YYYY")
+  YearMonthSort = YEAR(DateTable[Date]) * 100 + MONTH(DateTable[Date])
+  Quarter       = "Q" & QUARTER(DateTable[Date]) & " " & YEAR(DateTable[Date])
+
+Sort-By-Column settings in DateTable (Table View -> Column tools -> Sort by column):
+  - Select MonthYear -> Sort by column -> YearMonthSort
+  - Select MonthName -> Sort by column -> MonthNum
+
+Mark as Date Table:
+  - Right-click DateTable -> Mark as date table -> Select "Date"
+
+## 4. Helpful Calculated Columns
+
+Table: titles
+  Content Category = IF(titles[is_original] = TRUE(), "StreamFlix Original", "Licensed")
+  Expiry Year      = IF(ISBLANK(titles[license_expiry]), "No Expiry (Original)", FORMAT(titles[license_expiry], "YYYY"))
+
+Table: subscribers
+  Subscriber Status = IF(subscribers[is_active] = TRUE(), "Active", "Churned")
+  Age Band =
+    IF(subscribers[age] < 25, "18-24",
+    IF(subscribers[age] < 35, "25-34",
+    IF(subscribers[age] < 45, "35-44",
+    IF(subscribers[age] < 55, "45-54", "55+"))))
+
+Table: ratings
+  Rating Label = FORMAT(ratings[rating], "0") & " Star"
