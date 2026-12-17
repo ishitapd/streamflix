@@ -3,9 +3,12 @@
 [![Live Interactive Dashboard](https://img.shields.io/badge/Live_Dashboard-GitHub_Pages-5EEAD4?style=for-the-badge&logo=github)](https://ishitapd.github.io/streamflix/)
 [![CEO Report PDF](https://img.shields.io/badge/CEO_Summary_Report-3_Pages_PDF-A78BFA?style=for-the-badge&logo=adobeacrobatreader)](reports/Phase4_Report_Ishita.pdf)
 [![Power BI](https://img.shields.io/badge/Power_BI-5--Page_Dashboard-FCD34D?style=for-the-badge&logo=powerbi)](dashboard/Phase4_Dashboard_Ishita.pbix)
-[![Python & SQL](https://img.shields.io/badge/Stack-Python_%7C_SQLite_%7C_DAX-60A5FA?style=for-the-badge&logo=python)](notebooks/Phase3_KPIs_Ishita.ipynb)
+[![Python](https://img.shields.io/badge/Python-Pandas_%7C_Seaborn-60A5FA?style=for-the-badge&logo=python)](src/phase1_data_cleaning.py)
+[![SQL](https://img.shields.io/badge/SQL-SQLite_Analytics-F472B6?style=for-the-badge&logo=sqlite)](sql/StreamFlix_SQL_Corrected_Ishita.sql)
 
 An end-to-end subscription video-on-demand (SVOD) analytics solution built across **979,000+ records** spanning **March 2017 – May 2026** (650,000 viewing sessions, 15,000 subscriber accounts, 9,000 titles, 130,000 star ratings, 110,000 written reviews, and 65,000 watchlist saves). Designed to answer executive questions around content engagement, churn risk, plan economics, international market growth, and licensing spend efficiency.
+
+**Core Skills & Stack:** `Python (Pandas, NumPy, Matplotlib, Seaborn)` · `SQL (SQLite)` · `Power BI & DAX` · `HTML / CSS / JavaScript (Chart.js)` · `Executive Reporting`
 
 - **Live Web Dashboard:** [https://ishitapd.github.io/streamflix/](https://ishitapd.github.io/streamflix/)
 - **Executive Summary Report (3-Page PDF):** [`reports/Phase4_Report_Ishita.pdf`](reports/Phase4_Report_Ishita.pdf)
