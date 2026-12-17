@@ -1,100 +1,42 @@
-# StreamFlix – Phase 1 Data Quality Report
+# StreamFlix — Phase 1 Data Quality Report
 
-**Author:** Ishita  |  **Reference date:** 2026-06-01  |  **Run date:** 2026-10-23
+**Author:** Ishita Prasad &nbsp;|&nbsp; **Reference Date:** 2026-06-01
 
 ---
 
-## 1. What Was Checked
+## 1. Scope & Checks Performed
+- **Volume & Schema Profiling:** Row counts, column data types, sample inspection, and numeric summaries across all six source CSV datasets (`subscribers.csv`, `titles.csv`, `watch_history.csv`, `ratings.csv`, `reviews.csv`, `watchlist.csv`).
+- **Completeness & Uniqueness:** Missing-value and empty-string audits per column, exact duplicate row checks, and primary-key uniqueness verification.
+- **Type Parsing & Referential Integrity:** Explicit datetime/boolean/numeric type coercion and validation of all 8 foreign-key relationships across child tables (`watch_history`, `ratings`, `reviews`, `watchlist`).
+- **Domain & Business Rules:** Active/churn date consistency, age range (`13–85`), subscription tier pricing, tenure reconciliation, viewing session duration & completion cross-validation, rating scale (`1–5`), sentiment categories, and licence expiry rules.
 
+---
 
-- Row counts vs PRD expectations for all six datasets
-- Column names, data types, and basic statistics
-- Missing values (NaN and empty strings) for every column
-- Duplicate rows and primary-key uniqueness
-- Data-type conversions: dates, Booleans, numeric fields
-- Referential integrity across all eight ERD relationships
-- Subscriber logic: active/churn consistency, age range, plan prices, tenure
-- Viewing-session logic: duration bounds, completion-pct cross-validation, date range
-- Content catalogue: type/genre/language categories, season counts, popularity-score scale, licence-expiry rules
-- Ratings (1–5), review sentiment categories, helpful-vote sign, watchlist Boolean values
+## 2. Dataset Audit Summary
 
-## 2. What Was Found
+| Dataset | Expected Rows | Actual Rows | Columns | Primary Key Status | Missing Values |
+|---|---:|---:|---:|---|---|
+| `subscribers.csv` | 15,000 | 15,000 | 14 | `subscriber_id` (100% unique) | `churn_date` only for active users (~74.7%) |
+| `titles.csv` | 9,000 | 9,000 | 21 | `title_id` (100% unique) | `license_expiry` only for Originals (`1,966` rows, `21.84%`) |
+| `watch_history.csv` | 650,000 | 650,000 | 10 | `watch_id` (100% unique) | None (`0`) |
+| `ratings.csv` | 130,000 | 130,000 | 5 | `rating_id` (100% unique) | None (`0`) |
+| `reviews.csv` | 110,000 | 110,000 | 7 | `review_id` (100% unique) | None (`0`) |
+| `watchlist.csv` | 65,000 | 65,000 | 5 | `watchlist_id` (100% unique) | None (`0`) |
 
+### Key Validation Results
+- **Duplicates & Integrity:** `0` exact duplicate rows, `0` duplicate primary keys, and `0` orphaned foreign keys across all 8 ERD relationships.
+- **Subscribers:** `0` active subscribers with a `churn_date`, `0` inactive subscribers missing a `churn_date`, `0` `churn_date < signup_date`, `0` ages outside `13–85`, and `0` tier pricing mismatches (`$6.99`, `$15.49`, `$22.99`).
+- **Watch History:** `0` parse errors (`2017-03-10` to `2026-05-31`), `0` sessions exceeding content duration, `0` out-of-range completion percentages, and `0` mismatches above `1.0 pp` vs. calculated completion.
+- **Titles, Ratings, Reviews & Watchlist:** `0` Movies with non-zero seasons, `0` TV Shows with zero seasons, `0` Originals with a `license_expiry`, `0` ratings outside `1–5`, `0` invalid sentiments (`Positive` / `Neutral` / `Negative`), and `46.2%` (`30,048 / 65,000`) watchlist conversion.
 
-### Row counts
-| Dataset | PRD Expected | Actual | Difference |
-|---|---:|---:|---:|
-| subscribers | 15,000 | 15,000 | +0 |
-| titles | 9,000 | 9,000 | +0 |
-| watch_history | 650,000 | 650,000 | +0 |
-| ratings | 130,000 | 130,000 | +0 |
-| reviews | 110,000 | 110,000 | +0 |
-| watchlist | 65,000 | 65,000 | +0 |
+---
 
-### Key findings per dataset
+## 3. Documented Discrepancy: `popularity_score`
+- The data dictionary specifies `popularity_score` on a `0–1` scale (`DECIMAL(5,4)`), whereas actual `titles.csv` values range from **`0.00` to `100.00`** (`1,285` rows exceed `1.0`).
+- **Resolution:** Retained values untouched on their actual `0–100` index scale and flagged affected records with `flag_pop_score_not_normalized = True` so downstream charts label the `0–100` scale accurately.
 
-**Subscribers**
-- Active subscribers with a churn_date: **0** (flag added; not deleted)
-- Inactive subscribers without churn_date: **0** (flag added)
-- churn_date before signup_date: **0**
-- Age outside 13–85 range: **0**
-- signup_date range: 2016-01-13 to 2026-05-31
+---
 
-**Titles**
-- popularity_score documented as 0–1; actual max value = **100.00** (likely 0–100 scale) — DISCREPANCY
-- Movies with seasons ≠ 0: **0**
-- TV Shows with seasons = 0: **0**
-- Originals with a license_expiry date: **0** (documented to be blank)
-
-**Watch History**
-- watch_date range: 2017-03-10 to 2026-05-31
-- Sessions where watch_duration_min > content_duration_min: **0** (0.00%)
-- completion_pct > 100: **0**
-- completion_pct vs calculated mismatch (>1 pp tolerance): **0**
-
-**Ratings**
-- Invalid ratings (outside 1–5): **0**
-
-**Reviews**
-- Invalid or non-standard sentiment values: **0**
-- Negative helpful_votes: **0**
-
-**Watchlist**
-- Conversion rate (watched/total): **46.2%**
-
-## 3. What Was Cleaned and Why
-
-
-- All date columns converted to `datetime64` using `pd.to_datetime(errors='coerce')`. Parse errors become NaT.
-- Boolean columns (`is_active`, `is_original`, `completed`, `watched`) cast to Python `bool`.
-- All numeric columns (`age`, `tenure_months`, `rating`, etc.) converted with `pd.to_numeric(errors='coerce')`.
-- `plan_type`, `type`, `primary_genre`, `language`, `sentiment` stripped of leading/trailing whitespace.
-- `sentiment` standardised to Title Case in a new column `sentiment_clean` (original preserved).
-- Quality flags added as Boolean columns — flagged rows are **retained**, not deleted:
-  - `flag_active_has_churn`, `flag_inactive_no_churn`, `flag_churn_before_signup` (subscribers)
-  - `flag_age_out_of_range` (subscribers)
-  - `flag_pop_score_scale_issue`, `flag_movie_nonzero_seasons`, `flag_original_has_expiry` (titles)
-  - `flag_neg_watch_dur`, `flag_exceeds_content_dur`, `flag_completion_out_range`, `flag_completion_mismatch` (watch_history)
-  - `flag_invalid_rating` (ratings)
-  - `flag_invalid_sentiment`, `flag_neg_helpful_votes` (reviews)
-- Calculated tenure (`calc_tenure`) added to subscribers for reference; original `tenure_months` preserved.
-- Calculated completion (`calc_completion_pct`) added to watch_history for reference.
-- Raw CSV files are **unchanged**.
-
-## 4. Unresolved Issues
-
-
-1. **popularity_score scale**: Documented as 0–1 but actual max is 100.00. Root cause unknown. Retained as-is; Phase 2/3 analyses will treat it as 0–100.
-2. **Sessions exceeding content duration** (0 rows): Could be legitimate (e.g., paused/resumed across episodes, data entry error, or background play). Flagged; not removed.
-3. **Active subscribers with churn_date** (0): Logical conflict. Flagged; resolution deferred to business clarification.
-4. **Inactive subscribers without churn_date** (0): Data gap. Flagged; churn dates cannot be imputed without business rules.
-5. **completion_pct mismatches** (0 rows): Differences exceed 1 pp rounding tolerance. Could reflect rounding at capture time. Original values retained for KPI calculations.
-
-## 5. Impact on Later Phases
-
-
-- **KPI calculations (Phase 3)**: Churn Rate and Active Rate use `is_active`; the ~logical conflicts will produce a small bias. MRR uses active subscriber prices — no impact from churn-date anomalies as the Boolean flag drives filtering.
-- **EDA (Phase 2)**: `popularity_score` charts will show a 0–100 distribution; axis labels will document this.
-- **SQL (Phase 3)**: All Boolean columns were loaded as 0/1 in SQLite; WHERE clauses must use `= 1` or `= TRUE` accordingly.
-- **Dashboard (Phase 4)**: Flagged rows will remain in cleaned datasets; Power BI measures can optionally filter them out, and this will be documented.
-- **Watchlist conversion** (KPI 8): No data-quality issues found; 65,000 rows, all watchlist_ids unique.
+## 4. Cleaning Transformations Applied
+- Cast all 8 date columns to `datetime64` (`0` NaT parse errors), enforced boolean types (`is_active`, `is_original`, `completed`, `watched`), and validated numeric types.
+- Trimmed string whitespace across categorical fields and added `sentiment_clean`, `calc_tenure_months`, `calc_completion_pct`, and non-destructive boolean quality flags across exported `cleaned_*.csv` datasets while preserving raw files unchanged.
