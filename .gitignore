@@ -24,7 +24,8 @@ schema_and_sql (2).sql
 StreamFlix_Project_PRD (2).docx
 StreamFlix_Data_Dictionary.docx
 
-# OS / Python / Office temp files
+# OS / Python / Office / Submission temp files
+*.zip
 ~$*
 __pycache__/
 *.pyc
