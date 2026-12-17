@@ -10,14 +10,14 @@ cleaned_*.csv
 # Exclude local SQLite DB (88 MB)
 streamflix.db
 
-# Exclude intermediate build/runner scripts & temporary logs
-phase1_script.py
-phase2_charts.py
-phase3_kpis.py
-build_*.py
-fix_pop_score.py
-add_seaborn.py
-phase*_output.txt
+# Exclude root-level intermediate build/runner scripts & temporary logs
+/phase1_script.py
+/phase2_charts.py
+/phase3_kpis.py
+/build_*.py
+/fix_pop_score.py
+/add_seaborn.py
+/phase*_output.txt
 
 # Exclude original coursework brief & raw schema
 schema_and_sql (2).sql
