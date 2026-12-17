@@ -49,7 +49,14 @@ Audits portfolio economics across `9,000` titles (`1,966` Originals vs. `7,034` 
 ```text
 streamflix/
 ├── README.md                              # Project documentation & visual walkthrough
+├── .gitattributes                         # GitHub Linguist breakdown (Python, HTML, JS, CSS, SQL)
 ├── .gitignore                             # Excludes raw/cleaned CSVs, SQLite DB & scratch files
+│
+├── src/                                   # Modular Python pipeline scripts
+│   ├── phase1_data_cleaning.py            # Standalone Phase 1 ingestion & QC flag pipeline
+│   ├── phase2_eda.py                      # Standalone Phase 2 Matplotlib/Seaborn chart suite
+│   ├── phase3_kpis.py                     # Standalone Phase 3 KPI, SQLite & cohort engine
+│   └── generate_web_data.py               # Pre-aggregates cleaned data into docs/data.js
 │
 ├── notebooks/                             # Phase 1–3 executable Jupyter notebooks
 │   ├── Phase1_DataCleaning_Ishita.ipynb   # Data ingestion, profiling, QC flags & integrity audit
@@ -78,7 +85,9 @@ streamflix/
 │   └── screenshots/                       # 5 live web dashboard page previews (1440x900)
 │
 └── docs/                                  # GitHub Pages live web deployment
-    ├── index.html                         # Interactive 5-page Midnight-Navy web app + Gallery
+    ├── index.html                         # Interactive 5-page dashboard HTML structure
+    ├── styles.css                         # Midnight-Navy enterprise responsive stylesheet
+    ├── app.js                             # Chart.js rendering & dynamic slicer logic
     ├── data.js                            # Pre-aggregated JSON data bundle (zero raw PII)
     ├── Phase4_Report_Ishita.pdf           # Synced 3-page CEO report served on web
     ├── assets/                            # Web UI icons

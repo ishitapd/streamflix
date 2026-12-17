@@ -1,0 +1,13 @@
+# GitHub Linguist overrides so the Languages bar reflects core technical skills used
+
+# Count live dashboard source code in docs/ (HTML, CSS, JavaScript)
+docs/*.html linguist-documentation=false linguist-detectable=true
+docs/*.css  linguist-documentation=false linguist-detectable=true
+docs/*.js   linguist-documentation=false linguist-detectable=true
+
+# Exclude pre-aggregated JSON payload and embedded notebook images/outputs from skewing percentages
+docs/data.js      linguist-generated=true
+notebooks/*.ipynb linguist-detectable=false
+
+# Explicitly include SQL analytics queries in language breakdown
+sql/*.sql linguist-detectable=true linguist-language=SQL
